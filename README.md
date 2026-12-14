@@ -2,66 +2,60 @@
 
 [![CI](https://github.com/ruirui125/agentdoctor/actions/workflows/ci.yml/badge.svg)](https://github.com/ruirui125/agentdoctor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#why-agentdoctor)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](#privacy--accuracy-guarantees)
 
-**`brew doctor` + security & prompt-cache auditor for Codex CLI, Claude Code, Gemini CLI, and OpenCode.**  
-Runs **100% locally with zero runtime dependencies and zero API keys**.
+**The `brew doctor` for AI coding agents — catch leaked credentials, unsafe permissions, broken MCPs, and prompt-cache misses across Codex CLI, Claude Code, Gemini CLI, and OpenCode.**
+
+**100% local · Zero runtime dependencies · No API key required · SARIF 2.1.0 ready**
 
 [中文文档](./README_CN.md)
 
+![agentdoctor terminal demo](https://raw.githubusercontent.com/ruirui125/agentdoctor/main/assets/demo-terminal.png)
+
 ---
 
-## Why agentdoctor?
+## Why I Built This
 
-Coding agents move fast—and leave two blind spots behind:
+If you run Codex CLI and Claude Code every day, two problems show up fast:
 
-1. **Silent security leaks & overly broad permissions** — API keys in MCP configs, untracked `.claude/settings.local.json` / `.codex/auth.json` inside Git repos, `Bash(*)` / `approval_policy = "never"`, or hardcoded `/Users/<name>/` paths committed to shared repos.
-2. **Mystery token burn & broken prompt caching** — hitting 5-hour or weekly quota walls without knowing which session broke prefix caching (`shapeHash` drift or cache-write spikes) or drove up API-equivalent spend.
+1. **Silent config & credential leaks** — `.claude/settings.local.json`, `.codex/auth.json`, or `.mcp.json` with literal API keys, `Bash(*)` / `approval_policy = "never"` wildcards, unpinned `npx -y` MCP servers, or `/Users/yourname/` paths slipping into Git.
+2. **Mystery token burn & rate-limit walls** — hitting your 5-hour or weekly cap without knowing which session broke prompt prefix caching (`shapeHash` drift or post-warmup cache writes) or inflated per-turn context.
 
-`agentdoctor` audits both in seconds with deterministic checks and SARIF 2.1.0 output for CI.
+`agentdoctor` runs deterministic checks across your repo config and local agent session transcripts in under a second—completely offline.
 
-## Quick Start
+## Quick Start (Zero Install)
 
 ```bash
-# Run full security hygiene + local token/cache audit in current directory
+# Run both security scan + 30-day usage & cache audit in the current repo
 npx agentdoctor
 
-# Security audit including global configs (~/.codex, ~/.claude, ~/.gemini)
+# Or run directly from GitHub without waiting for npm cache
+npx github:ruirui125/agentdoctor
+
+# Security audit including global agent configs (~/.codex, ~/.claude, ~/.gemini)
 npx agentdoctor security --global
 
-# Token, prompt-cache hit rate & Codex rate-limit snapshot (last 30 days)
+# Audit local Codex CLI + Claude Code token burn, cache hit rate & live Codex quota window
 npx agentdoctor usage --days 30
 
-# Preview or append safe agent patterns to .gitignore
+# Preview or append safe coding-agent patterns to .gitignore
 npx agentdoctor init-ignore --write
 ```
 
-## Example Output
+## Security & Hygiene Rules (`SEC-001` – `SEC-006`)
 
-```text
-agentdoctor v0.1.0  —  Health Score: 92/100 (A)
-
-Security & Hygiene (4 files scanned)
-  PASS  No security or hygiene issues detected.
-
-Usage & Cache Audit (last 30d · overall cache 84.2% · est. $18.40)
-  Codex CLI    |  11 sess |  142 turns | total   4.21M | cache  81.6% | 0 breaks |   $6.15
-    Codex quota: [##--------------] 12.0% used (plan=prolite, window=10080m)
-  Claude Code  |  19 sess |  318 turns | total  12.60M | cache  85.1% | 1 breaks |  $12.25
-```
-
-## Security Rules (`SEC-001` – `SEC-006`)
-
-| Rule | Severity | What It Checks |
+| Rule | Severity | What It Catches |
 | :--- | :--- | :--- |
-| `SEC-001` | `critical` | Hardcoded secrets (`sk-proj-*`, `sk-ant-*`, `ghp_*`, `github_pat_*`, `AIza*`, `AKIA*`, `Bearer *`) with placeholder filtering & redacted snippets |
-| `SEC-002` | `high` | Sensitive agent files (`.claude/settings.local.json`, `.codex/auth.json`, `.mcp.json`) inside a Git repo missing from `.gitignore` |
-| `SEC-003` | `high` | Dangerous permission bypasses (`Bash(*)`, `dangerouslySkipPermissions: true`, `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`) |
-| `SEC-004` | `medium` | Hardcoded personal filesystem paths (`/Users/...`, `/home/...`, `C:\Users\...`) in shared repo instruction or MCP files |
-| `SEC-005` | `medium` | Risky or broken MCP configs: unpinned `npx -y <pkg>` without `@version`, missing local script targets, or literal `env` credentials |
-| `SEC-006` | `low` | Bloated root instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` > 20 KB) inflating every turn |
+| `SEC-001` | `critical` | Hardcoded keys/tokens (`sk-proj-*`, `sk-ant-*`, `ghp_*`, `github_pat_*`, `AIza*`, `AKIA*`, `Bearer *`) with placeholder filtering & mandatory redaction |
+| `SEC-002` | `high` | Sensitive local agent files (`.claude/settings.local.json`, `.codex/auth.json`, `.mcp.json`) in a Git repo missing from `.gitignore` |
+| `SEC-003` | `high` | Permissive execution overrides (`Bash(*)`, `dangerouslySkipPermissions: true`, `approval_policy = "never"`, `sandbox_mode = "danger-full-access"`) |
+| `SEC-004` | `medium` | Machine-specific absolute paths (`/Users/...`, `/home/...`, `C:\Users\...`) in shared repo `AGENTS.md`, `CLAUDE.md`, or `.mcp.json` |
+| `SEC-005` | `medium` | Unpinned `npx -y <pkg>` MCP commands, broken local script paths in `args`, or literal `env` credentials |
+| `SEC-006` | `low` | Oversized root instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` > 20 KB) inflating every prompt turn |
 
 ## GitHub Action (SARIF Code Scanning)
+
+Drop `agentdoctor` into any repository workflow to fail PRs before agent credentials or unsafe `Bash(*)` policies land on `main`:
 
 ```yaml
 - uses: ruirui125/agentdoctor@v0.1.0
@@ -71,11 +65,15 @@ Usage & Cache Audit (last 30d · overall cache 84.2% · est. $18.40)
     sarif-file: "agentdoctor.sarif"
 ```
 
-## Privacy & Redaction Guarantee
+## Privacy & Accuracy Guarantees
 
-- **100% offline**: `agentdoctor` never makes network requests and never uploads logs or configs.
-- **No raw secrets in output**: every `SEC-001` and `SEC-005` match passes through `redactSecret()` before appearing in terminal text, `--json`, or `--sarif`.
-- **No double-counted tokens**: streams JSONL line by line, deduplicates Claude streaming chunks by `message.id`, and accounts for OpenAI `cached_input_tokens` inside `input_tokens`.
+- **Zero network & zero telemetry**: `agentdoctor` never reads external URLs or uploads logs/configs.
+- **Automatic credential redaction**: Every `SEC-001` and `SEC-005` snippet passes through `redactSecret()` before printing to stdout, `--json`, or `--sarif`.
+- **No double-counted tokens**: Streams JSONL line by line (`readline`), deduplicates Claude streaming chunks by `message.id` and Codex records by `response_id`, excludes synthetic error markers, and avoids billing `cached_input_tokens` twice inside OpenAI `input_tokens`.
+
+## Contributing
+
+Contributions for additional coding agents (`OpenCode`, `Cursor`, `Windsurf`, `Goose`) and new deterministic security rules are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## License
 
