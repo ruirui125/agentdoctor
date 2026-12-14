@@ -1,0 +1,28 @@
+name: "agentdoctor Security & Hygiene Scan"
+description: "Scan AI coding-agent configs (Claude Code, Codex CLI, Gemini CLI, MCP) for secret leaks, unsafe permissions, and stale paths."
+author: "ruirui125"
+inputs:
+  path:
+    description: "Repository directory to scan"
+    required: false
+    default: "."
+  fail-on:
+    description: "Minimum severity to fail workflow (critical, high, medium, low)"
+    required: false
+    default: "high"
+  sarif-file:
+    description: "Optional path to write SARIF 2.1.0 output"
+    required: false
+    default: ""
+runs:
+  using: "composite"
+  steps:
+    - name: Run agentdoctor security scan
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ -n "${{ inputs.sarif-file }}" ]]; then
+          npx --yes agentdoctor@0.1.0 security "${{ inputs.path }}" --sarif --fail-on "${{ inputs.fail-on }}" > "${{ inputs.sarif-file }}"
+        else
+          npx --yes agentdoctor@0.1.0 security "${{ inputs.path }}" --no-color --fail-on "${{ inputs.fail-on }}"
+        fi

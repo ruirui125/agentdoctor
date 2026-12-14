@@ -1,0 +1,54 @@
+{
+  "name": "agentdoctor",
+  "version": "0.1.0",
+  "description": "Zero-dependency local doctor, security scanner, and token/cache auditor for Codex CLI, Claude Code, Gemini CLI, and OpenCode.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "agentdoctor": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README_CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "codex",
+    "claude-code",
+    "gemini-cli",
+    "opencode",
+    "ai-agents",
+    "security-scanner",
+    "token-usage",
+    "prompt-cache",
+    "cli",
+    "sarif"
+  ],
+  "author": "ruirui125",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ruirui125/agentdoctor.git"
+  },
+  "homepage": "https://github.com/ruirui125/agentdoctor#readme",
+  "bugs": {
+    "url": "https://github.com/ruirui125/agentdoctor/issues"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}
